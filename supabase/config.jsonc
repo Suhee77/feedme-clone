@@ -1,0 +1,12 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "feedme-clone",
+
+  // 원격 프로젝트에 밀어 넣는 설정은 이 파일에 선언한 항목뿐입니다.
+  // 이메일 확인은 강의 시간 안에 가입 즉시 로그인되도록 끕니다.
+  "auth": {
+    "email": {
+      "enable_confirmations": false
+    }
+  }
+}
