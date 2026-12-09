@@ -29,6 +29,34 @@ export function parseHttpUrl(input: unknown): URL | null {
   }
 }
 
+export function describeHttpFailure(status: number): {
+  title: string;
+  message: string;
+} {
+  if (status === 401 || status === 403) {
+    return {
+      title: "사이트가 접근을 막고 있습니다",
+      message: `응답 코드 ${status}. 로그인이 필요하거나 봇 차단(예: Cloudflare 검증)이 걸린 페이지일 수 있습니다. 브라우저에서 본문을 직접 복사하거나 다른 주소로 시도해 보세요.`,
+    };
+  }
+  if (status === 404 || status === 410) {
+    return {
+      title: "페이지를 찾을 수 없습니다",
+      message: `응답 코드 ${status}. 주소가 틀렸거나 삭제된 페이지입니다. 주소를 확인해 주세요.`,
+    };
+  }
+  if (status === 429) {
+    return {
+      title: "요청이 너무 많아 거절되었습니다",
+      message: `응답 코드 ${status}. 사이트가 요청 횟수를 제한하고 있습니다. 잠시 뒤 다시 시도해 주세요.`,
+    };
+  }
+  return {
+    title: "페이지를 가져오지 못했습니다",
+    message: `응답 코드 ${status}. 주소를 확인하거나 다른 주소로 시도해 보세요.`,
+  };
+}
+
 export async function extractPage(url: URL): Promise<ExtractedPage> {
   let html: string;
   try {
@@ -40,11 +68,8 @@ export async function extractPage(url: URL): Promise<ExtractedPage> {
       signal: AbortSignal.timeout(15_000),
     });
     if (!res.ok) {
-      throw new ExtractError(
-        "페이지를 가져오지 못했습니다",
-        `서버가 ${res.status} 응답을 돌려줬습니다. 주소를 확인하거나 다른 주소로 시도해 보세요.`,
-        502,
-      );
+      const { title, message } = describeHttpFailure(res.status);
+      throw new ExtractError(title, message, 502);
     }
     html = await res.text();
   } catch (error) {
